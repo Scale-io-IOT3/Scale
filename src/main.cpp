@@ -1,13 +1,13 @@
 #include <Arduino.h>
 #include "Bluetooth.h"
 
-Bluetooth *bluetooth;
+Bluetooth bluetooth;
 
 void setup() {
     Serial.begin(9600);
-    bluetooth = new Bluetooth();
+    bluetooth.begin();
 }
 
 void loop() {
-    // write your code here
+    bluetooth.poll();
 }

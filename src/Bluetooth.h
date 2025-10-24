@@ -1,81 +1,41 @@
-//
-// Created by hater__ on 2025-10-20.
-//
-
 #ifndef SCALE_IO_BLUETOOTH_H
 #define SCALE_IO_BLUETOOTH_H
 
 #include <ArduinoBLE.h>
 
-#include <utility>
-
 class Bluetooth {
-    String uuid;
+    BLEService service;
 
 public:
-    // Constructor with optional UUID
-    explicit Bluetooth(String uuid = "") {
-        BLE.begin();
-        Serial.println("Bluetooth® Low Energy Central - Device Scanner");
-
-        this->uuid = std::move(uuid);
-
-        if (this->uuid.length() <= 0) {
-            BLE.scan();
-            connectAndSetUuid();
-            return;
-        }
-
-        BLE.scanForUuid(this->uuid);
-        connect();
+    explicit Bluetooth(const char *uuid = "E46ED907-4AA9-404D-855F-59796BC40D6E")
+        : service(uuid) {
     }
 
-private:
-    static void connect() {
-        while (true) {
-            BLEDevice peripheral = BLE.available();
-            if (peripheral) {
-                Serial.print("Found device: ");
-                Serial.println(peripheral.localName());
-                BLE.stopScan();
-                Serial.println("Connected to device with matching UUID!");
-                break;
-            }
-        }
+    void begin(const char *deviceName = "Scale_IO") {
+        Serial.println("Initializing Bluetooth® Low Energy Peripheral - Scale IO");
+
+        if (!BLE.begin())
+            Serial.println("Failed to initialize BLE!");
+
+        BLE.setLocalName(deviceName);
+        BLE.setAdvertisedService(service);
+
+        BLE.addService(service);
+        BLE.advertise();
+
+        Serial.printf("Advertising device: %s \n", deviceName);
     }
 
-    void connectAndSetUuid() {
-        while (true) {
-            BLEDevice peripheral = BLE.available();
-            if (!peripheral) continue;
+    void poll() {
+        BLEDevice central = BLE.central();
+        if (!central) return;
 
-            Serial.print("Found device: ");
-            Serial.println(peripheral.localName());
-            BLE.stopScan();
+        Serial.print("Connected to: ");
+        Serial.println(central.address());
 
-            if (!peripheral.connect()) {
-                Serial.println("Connection failed. Retrying...");
-                BLE.scan();
-                continue;
-            }
-
-            Serial.println("Connected successfully!");
-
-            if (peripheral.discoverAttributes()) {
-                BLEService service = peripheral.service(0);
-
-                uuid = service.uuid();
-                Serial.print("Stored UUID: ");
-                Serial.println(uuid);
-
-                return;;
-            }
-
-            peripheral.disconnect();
-            return;
-        }
+        while (central.connected()) delay(100);
+        Serial.println("Central disconnected");
     }
 };
-
 
 #endif //SCALE_IO_BLUETOOTH_H
