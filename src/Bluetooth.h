@@ -26,7 +26,7 @@ public:
         Serial.printf("Advertising device: %s \n", deviceName);
     }
 
-    void poll() {
+    static void poll() {
         BLEDevice central = BLE.central();
         if (!central) return;
 

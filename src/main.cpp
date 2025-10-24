@@ -9,5 +9,5 @@ void setup() {
 }
 
 void loop() {
-    bluetooth.poll();
+    Bluetooth::poll();
 }
