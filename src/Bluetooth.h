@@ -27,13 +27,27 @@ public:
     }
 
     static void poll() {
-        BLEDevice central = BLE.central();
-        if (!central) return;
+        static BLEDevice central;
+        static bool wasConnected = false;
 
+        if (!wasConnected) firstConnection(wasConnected, central);
+        if (wasConnected && !central.connected()) disconnect(wasConnected);
+    }
+
+private:
+    static void firstConnection(bool &connected, BLEDevice &central) {
+        BLEDevice currentCentral = BLE.central();
+        if (!currentCentral) return; // Add this check
+
+        central = currentCentral;
+        connected = true;
         Serial.print("Connected to: ");
         Serial.println(central.address());
+    }
 
-        while (central.connected()) delay(100);
+    static void disconnect(bool &connected) {
+        // Add & here
+        connected = false;
         Serial.println("Central disconnected");
     }
 };
