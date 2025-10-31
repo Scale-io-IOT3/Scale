@@ -36,8 +36,8 @@ public:
 
 private:
     static void firstConnection(bool &connected, BLEDevice &central) {
-        BLEDevice currentCentral = BLE.central();
-        if (!currentCentral) return; // Add this check
+        const auto currentCentral = BLE.central();
+        if (!currentCentral) return;
 
         central = currentCentral;
         connected = true;
@@ -46,7 +46,6 @@ private:
     }
 
     static void disconnect(bool &connected) {
-        // Add & here
         connected = false;
         Serial.println("Central disconnected");
     }
