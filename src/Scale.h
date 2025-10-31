@@ -8,14 +8,13 @@ class Scale {
     const float LOADCELL_DIVIDER = -156.1f;
 
     HX711 loadCell;
+    float lastReading = 0;
 
 public:
     void begin(const int D_OUT_PIN, const int SCK_PIN) {
         loadCell.begin(D_OUT_PIN, SCK_PIN);
 
-        if (loadCell.is_ready()) {
-            Serial.println("Ready!");
-        }
+        makeReady();
 
         loadCell.set_scale(LOADCELL_DIVIDER);
         loadCell.set_offset(LOADCELL_OFFSET);
@@ -23,9 +22,35 @@ public:
     }
 
     float weigh() {
-        if (!loadCell.wait_ready_timeout(500)) return 0;
-        const float reading = loadCell.get_units(50);
-        return reading > 0 ? reading : 0;
+        if (!loadCell.is_ready()) return lastReading;
+        const float reading = loadCell.get_units(10);
+        constexpr float alpha = 1.f;
+
+        lastReading = (1 - alpha) * lastReading + alpha * reading;
+        lastReading = lastReading > 0.1f ? lastReading : 0;
+
+        return lastReading;
+    }
+
+    /*
+     * Ensures the load cell is ready before use.
+     *
+     * Waits for the HX711 to become responsive within the specified timeout.
+     * If the module fails to respond in time, a warning is printed to Serial.
+     *
+     * @param timeoutMs Maximum time in milliseconds to wait.
+     * @return True if the HX711 becomes ready, false if the timeout is reached.
+     */
+    bool makeReady(unsigned long timeoutMs = 5000) {
+        const unsigned long start = millis();
+        while (!loadCell.is_ready()) {
+            if (millis() - start > timeoutMs) {
+                Serial.println("HX711 not ready!");
+                return false;
+            }
+            loadCell.wait_ready_timeout(200);
+        }
+        return true;
     }
 };
 
