@@ -11,19 +11,27 @@ public:
         : service(uuid) {
     }
 
-    void begin(const char *deviceName = "Scale_IO") {
+#include <ArduinoBLE.h>
+
+    void begin(const char *baseName = "Scale_IO") {
         Serial.println("Initializing Bluetooth® Low Energy Peripheral - Scale IO");
 
-        if (!BLE.begin())
+        if (!BLE.begin()) {
             Serial.println("Failed to initialize BLE!");
+            return;
+        }
 
-        BLE.setLocalName(deviceName);
+        // Generate a random 4-digit hex suffix
+        const uint16_t randomId = random(0x1000, 0xFFFF);
+        char uniqueName[32];
+        snprintf(uniqueName, sizeof(uniqueName), "%s_%04X", baseName, randomId);
+
+        BLE.setLocalName(uniqueName);
         BLE.setAdvertisedService(service);
-
         BLE.addService(service);
         BLE.advertise();
 
-        Serial.printf("Advertising device: %s \n", deviceName);
+        Serial.printf("Advertising device: %s\n", uniqueName);
     }
 
     static void poll() {
