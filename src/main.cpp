@@ -28,9 +28,9 @@ void loop() {
     static float lastValue = 0;
 
     const auto w = scale.weigh();
-    const auto weight = fabs(w) < 1.0f ? 0.0f : w;
+    const auto weight = fabs(w);
 
-    if (passed(lastPrint, 200) && changed(weight, lastValue)) {
+    if (passed(lastPrint, 500) && changed(weight, lastValue)) {
         Serial.printf("%.1f g\r\n", weight); //instead of printing I will send the values to the connected device
         lastValue = weight;
         lastPrint = millis();

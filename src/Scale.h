@@ -41,7 +41,7 @@ public:
      * @param timeoutMs Maximum time in milliseconds to wait.
      * @return True if the HX711 becomes ready, false if the timeout is reached.
      */
-    bool makeReady(unsigned long timeoutMs = 5000) {
+    bool makeReady(const unsigned long timeoutMs = 5000) {
         const unsigned long start = millis();
         while (!loadCell.is_ready()) {
             if (millis() - start > timeoutMs) {
