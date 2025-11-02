@@ -3,36 +3,47 @@
 
 #include <ArduinoBLE.h>
 
+struct WeightMeasurement {
+    uint8_t flags = 0x00;
+    float weightKg{};
+};
+
 class Bluetooth {
     BLEService service;
+    BLECharacteristic weightCharacteristic;
 
 public:
-    explicit Bluetooth(const char *uuid = "E46ED907-4AA9-404D-855F-59796BC40D6E")
-        : service(uuid) {
+    explicit Bluetooth(const char *uuid = "181D") // UUID used to define scales
+        : service(uuid), weightCharacteristic("2A9D", BLERead | BLENotify, sizeof(WeightMeasurement)) {
     }
 
-#include <ArduinoBLE.h>
 
-    void begin(const char *baseName = "Scale_IO") {
-        Serial.println("Initializing Bluetooth® Low Energy Peripheral - Scale IO");
+    void begin(const char *baseName = "Scale.io") {
+        Serial.println("Initializing Bluetooth® Low Energy Peripheral - Scale.io®");
 
         if (!BLE.begin()) {
             Serial.println("Failed to initialize BLE!");
             return;
         }
 
-        // Generate a random 4-digit hex suffix
         const uint16_t randomId = random(0x1000, 0xFFFF);
         char uniqueName[32];
         snprintf(uniqueName, sizeof(uniqueName), "%s_%04X", baseName, randomId);
 
+        BLE.setDeviceName(uniqueName);
         BLE.setLocalName(uniqueName);
         BLE.setAdvertisedService(service);
-        BLE.addService(service);
-        BLE.advertise();
 
+        service.addCharacteristic(weightCharacteristic);
+        BLE.addService(service);
+
+        float weight = 0.0f;
+        weightCharacteristic.writeValue((uint8_t *) &weight, sizeof(weight));
+
+        BLE.advertise();
         Serial.printf("Advertising device: %s\n", uniqueName);
     }
+
 
     static void poll() {
         static BLEDevice central;
@@ -42,7 +53,14 @@ public:
         if (wasConnected && !central.connected()) disconnect(wasConnected);
     }
 
-private:
+    void updateWeight(float grams) {
+        WeightMeasurement m;
+        m.weightKg = grams / 1000.0f;
+        weightCharacteristic.writeValue((uint8_t *) &m, sizeof(m));
+    }
+
+private
+:
     static void firstConnection(bool &connected, BLEDevice &central) {
         const auto currentCentral = BLE.central();
         if (!currentCentral) return;
@@ -59,4 +77,4 @@ private:
     }
 };
 
-#endif //SCALE_IO_BLUETOOTH_H
+#endif // SCALE_IO_BLUETOOTH_H

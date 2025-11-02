@@ -31,7 +31,8 @@ void loop() {
     const auto weight = fabs(w);
 
     if (passed(lastPrint, 500) && changed(weight, lastValue)) {
-        Serial.printf("%.1f g\r\n", weight); //instead of printing I will send the values to the connected device
+        bluetooth.updateWeight(weight);
+        Serial.printf("%.1f g\r\n", weight);
         lastValue = weight;
         lastPrint = millis();
     }
