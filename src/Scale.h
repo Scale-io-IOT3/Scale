@@ -5,7 +5,7 @@
 
 class Scale {
     const long LOADCELL_OFFSET = -655428;
-    const float LOADCELL_DIVIDER = -156.1f;
+    const float LOADCELL_DIVIDER = -147.0f;
 
     HX711 loadCell;
     float lastReading = 0;
@@ -22,12 +22,10 @@ public:
     }
 
     float weigh() {
-        if (!loadCell.is_ready()) return lastReading;
-        const float reading = loadCell.get_units(10);
-        constexpr float alpha = 0.7f;
+        if (!loadCell.wait_ready_timeout(250)) return lastReading;
 
-        lastReading = (1 - alpha) * lastReading + alpha * reading;
-        lastReading = lastReading > 0.1f ? lastReading : 0;
+        const float reading = loadCell.get_units(100);
+        lastReading = reading > 0 ? reading : 0;
 
         return lastReading;
     }

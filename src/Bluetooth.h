@@ -38,24 +38,36 @@ public:
     }
 
     static void poll() {
-        BLEDevice central = BLE.central();
+        static BLEDevice central;
         static bool wasConnected = false;
 
-        if (central && central.connected()) {
-            if (!wasConnected) {
-                wasConnected = true;
-                Serial.print("Connected to: ");
-                Serial.println(central.address());
+        while (true) {
+            central = BLE.central();
+
+            if (central && central.connected()) {
+                if (!wasConnected) {
+                    wasConnected = true;
+                    Serial.print("Connected to: ");
+                    Serial.println(central.address());
+                }
+                break;
             }
-        } else if (wasConnected) {
-            wasConnected = false;
-            Serial.println("Central disconnected");
+
+            if (wasConnected) {
+                wasConnected = false;
+                Serial.println("Central disconnected, waiting...");
+            }
+            delay(500);
         }
     }
 
+
     void updateWeight(float grams) {
+        if (!weightCharacteristic.subscribed()) return;
+
         auto w = static_cast<uint16_t>(grams);
         weightCharacteristic.writeValue((uint8_t *) &w, sizeof(w));
+        Serial.printf("Sent %.1f g\r\n", grams);
     }
 };
 
