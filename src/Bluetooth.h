@@ -3,20 +3,14 @@
 
 #include <ArduinoBLE.h>
 
-struct WeightMeasurement {
-    uint8_t flags = 0x00;
-    float weightKg{};
-};
-
 class Bluetooth {
     BLEService service;
     BLECharacteristic weightCharacteristic;
 
 public:
-    explicit Bluetooth(const char *uuid = "181D") // UUID used to define scales
-        : service(uuid), weightCharacteristic("2A9D", BLERead | BLENotify, sizeof(WeightMeasurement)) {
+    explicit Bluetooth(const char *uuid = "181D")
+        : service(uuid), weightCharacteristic("2A9D", BLERead | BLENotify, sizeof(float)) {
     }
-
 
     void begin(const char *baseName = "Scale.io") {
         Serial.println("Initializing Bluetooth® Low Energy Peripheral - Scale.io®");
@@ -37,43 +31,31 @@ public:
         service.addCharacteristic(weightCharacteristic);
         BLE.addService(service);
 
-        float weight = 0.0f;
-        weightCharacteristic.writeValue((uint8_t *) &weight, sizeof(weight));
+        weightCharacteristic.writeValue(uint8_t(0.0f));
 
         BLE.advertise();
         Serial.printf("Advertising device: %s\n", uniqueName);
     }
 
-
     static void poll() {
-        static BLEDevice central;
+        BLEDevice central = BLE.central();
         static bool wasConnected = false;
 
-        if (!wasConnected) firstConnection(wasConnected, central);
-        if (wasConnected && !central.connected()) disconnect(wasConnected);
+        if (central && central.connected()) {
+            if (!wasConnected) {
+                wasConnected = true;
+                Serial.print("Connected to: ");
+                Serial.println(central.address());
+            }
+        } else if (wasConnected) {
+            wasConnected = false;
+            Serial.println("Central disconnected");
+        }
     }
 
     void updateWeight(float grams) {
-        WeightMeasurement m;
-        m.weightKg = grams / 1000.0f;
-        weightCharacteristic.writeValue((uint8_t *) &m, sizeof(m));
-    }
-
-private
-:
-    static void firstConnection(bool &connected, BLEDevice &central) {
-        const auto currentCentral = BLE.central();
-        if (!currentCentral) return;
-
-        central = currentCentral;
-        connected = true;
-        Serial.print("Connected to: ");
-        Serial.println(central.address());
-    }
-
-    static void disconnect(bool &connected) {
-        connected = false;
-        Serial.println("Central disconnected");
+        auto w = static_cast<uint16_t>(grams);
+        weightCharacteristic.writeValue((uint8_t *) &w, sizeof(w));
     }
 };
 
