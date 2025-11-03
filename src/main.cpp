@@ -12,7 +12,7 @@ inline bool passed(const unsigned long x, int duration) {
     return millis() - x > duration;
 }
 
-inline bool changed(const float w, const float value, const float diff = 0.2f) {
+inline bool changed(const float w, const float value, const float diff = 0.3f) {
     return fabs(w - value) > diff;
 }
 
@@ -30,7 +30,7 @@ void loop() {
     const auto w = scale.weigh();
     const auto weight = fabs(w);
 
-    if (passed(lastPrint, 500) && changed(weight, lastValue)) {
+    if (passed(lastPrint, 200) && changed(weight, lastValue)) {
         bluetooth.updateWeight(weight);
         Serial.printf("%.1f g\r\n", weight);
         lastValue = weight;

@@ -24,7 +24,7 @@ public:
     float weigh() {
         if (!loadCell.is_ready()) return lastReading;
         const float reading = loadCell.get_units(10);
-        constexpr float alpha = 1.f;
+        constexpr float alpha = 0.7f;
 
         lastReading = (1 - alpha) * lastReading + alpha * reading;
         lastReading = lastReading > 0.1f ? lastReading : 0;
